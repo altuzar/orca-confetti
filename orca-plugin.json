@@ -4,7 +4,7 @@
   "id": "confetti",
   "name": "Confetti",
   "version": "0.1.0",
-  "description": "Throws confetti when good things happen in Orca: an agent finishes, a worker reports done, a PR is opened or merged, checks pass, a commit lands or a worktree is created.",
+  "description": "Throws confetti when good things happen in Orca: an agent finishes, a worker reports done, a PR is opened or merged, checks pass, a commit lands or a worktree is created. On macOS it can fly in from the edges of the whole Orca window or screen.",
   "license": "MIT",
   "repository": "https://github.com/altuzar/orca-confetti",
   "homepage": "https://github.com/altuzar/orca-confetti#readme",
@@ -14,6 +14,16 @@
     "alt": "The Confetti panel in Orca with paper confetti and fireworks bursting over its settings"
   },
   "screenshots": [
+    {
+      "path": "images/overlay.jpg",
+      "alt": "Paper confetti flying in from both edges of a full app window, next to the Confetti panel with its Show on setting",
+      "caption": "Throw it across the whole Orca window or screen (macOS)"
+    },
+    {
+      "path": "images/more-overlay.jpg",
+      "alt": "Two windows: streamers flying in from the edges, and a soft glow with still stars around the edges for Reduce Motion",
+      "caption": "Any style from the edges, or a calm glow with Reduce Motion"
+    },
     {
       "path": "images/styles.jpg",
       "alt": "Four Confetti panels showing streamers, stars, hearts and fireworks",

@@ -1,11 +1,15 @@
-import { PREFS_KEY, MANUAL_TRIGGER, normalizePrefs, resolveCelebration } from '../src/shared.mjs'
+import { PREFS_KEY, MANUAL_TRIGGER, STAGES, normalizePrefs, resolveCelebration } from '../src/shared.mjs'
 import { classifyToolCall, createAgentTracker, createCooldown } from '../src/triggers.mjs'
+import { createOverlayLauncher } from './overlay.mjs'
 
 const STATUS_ITEM = 'confetti'
 const STATUS_IDLE = { text: '', icon: 'star', tone: 'neutral', tooltip: 'Throw confetti' }
 const FLASH_MS = 4000
 
-export function createCelebrator(orca, { now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+export function createCelebrator(
+  orca,
+  { now = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout, overlay = createOverlayLauncher() } = {}
+) {
   let prefs = normalizePrefs(null)
   let flashTimer = null
   const cooldown = createCooldown({ now })
@@ -54,9 +58,24 @@ export function createCelebrator(orca, { now = () => Date.now(), setTimer = setT
     if (!celebration) return null
     if (!cooldown.allow(triggerId, { force: options.force })) return null
     orca.log(`celebrate ${triggerId}: ${celebration.style}, ${celebration.size}, ${celebration.amount}`)
-    orca.panels.post('confetti.fire', { ...celebration, id: `${now()}-${triggerId}` })
+    const id = `${now()}-${triggerId}`
+    const wanted = STAGES.some((option) => option.id === options.stage) ? options.stage : prefs.stage
+    const stage = overlay.supported ? wanted : 'panel'
+    orca.panels.post('confetti.fire', { ...celebration, id, stage })
+    if (stage !== 'panel') playOverlay(stage, celebration, id)
     flashStatus(celebration.label)
-    return celebration
+    return { ...celebration, stage }
+  }
+
+  function playOverlay(stage, celebration, id) {
+    return safely(
+      overlay.launch(stage, celebration).then((result) => {
+        if (result.ok) return
+        orca.log(`overlay ${stage} fell back to the panel: ${result.reason}`)
+        orca.panels.post('confetti.fire', { ...celebration, id, stage: 'panel', fallback: true })
+      }),
+      'overlay'
+    )
   }
 
   function celebrateFirstEnabled(triggerIds) {
@@ -69,6 +88,7 @@ export function createCelebrator(orca, { now = () => Date.now(), setTimer = setT
   return {
     loadPrefs,
     statusIdle,
+    overlay,
     celebrate,
     onAgentStatus(payload) {
       const trigger = tracker.observe(payload)
@@ -86,8 +106,15 @@ export function createCelebrator(orca, { now = () => Date.now(), setTimer = setT
   }
 }
 
+let activeCelebrator = null
+
+export function deactivate() {
+  activeCelebrator?.overlay.stopAll()
+}
+
 export default async function activate(orca) {
   const celebrator = createCelebrator(orca)
+  activeCelebrator = celebrator
   await celebrator.loadPrefs()
   celebrator.statusIdle()
 
@@ -110,9 +137,12 @@ export default async function activate(orca) {
       force: true,
       style: options.style,
       size: options.size,
-      reduceMotion: options.reduceMotion
+      reduceMotion: options.reduceMotion,
+      stage: options.stage
     })
   })
+
+  orca.panels.handle('confetti.info', () => ({ overlaySupported: celebrator.overlay.supported }))
 
   orca.events.on('agent.status.changed', (payload) => {
     celebrator.onAgentStatus(payload)

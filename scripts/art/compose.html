@@ -13,6 +13,15 @@
   .brand img{width:128px;height:128px;border-radius:28px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
   ul{margin:34px 0 0;padding:0;list-style:none;font-size:24px;color:#dce6ea;line-height:1.7}
   ul li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:14px;transform:rotate(20deg);background:var(--c)}
+  .win{position:absolute;border-radius:14px;overflow:hidden;background:#1b2024;box-shadow:0 30px 70px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08)}
+  .win .bar{height:30px;background:#232a2f;display:flex;align-items:center;gap:8px;padding-left:14px}
+  .win .bar i{width:11px;height:11px;border-radius:50%;background:#3b454c}
+  .win .lines{position:absolute;left:36px;right:36px;top:66px}
+  .win .lines b{display:block;height:12px;border-radius:6px;background:#262e33;margin-bottom:22px}
+  .win img.fx{position:absolute;inset:0;width:100%;height:100%}
+  .crop{position:absolute;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.07)}
+  .crop img{display:block}
+  .note{position:absolute;left:0;right:0;bottom:26px;text-align:center;font-size:17px;color:#8fa1a9}
   h2{position:absolute;left:0;right:0;top:46px;text-align:center;font-size:44px;margin:0;font-weight:700;letter-spacing:-.01em}
 </style></head>
 <body>
@@ -27,6 +36,20 @@ if (view === 'cover') {
   <ul><li style="--c:#4cc9f0">Seven styles, from paper to fireworks</li><li style="--c:#ffd166">Pick what to celebrate, and how big</li><li style="--c:#06d6a0">Glows in place with Reduce Motion</li></ul></div>
   <div class="row" style="left:860px;top:70px;transform:rotate(-2deg)">${shot('hero', 330)}</div>
   <div class="row" style="left:1215px;top:120px;transform:rotate(2.5deg)">${shot('fireworks', 330)}</div>`
+} else if (view === 'overlay' || view === 'overlay2') {
+  const lines = [88, 64, 76, 52, 70, 58, 82, 46, 66, 74, 50, 60].map((w) => `<b style="width:${w}%"></b>`).join('')
+  const win = (fx, left, top, width, caption) => `<div class="win" style="left:${left}px;top:${top}px;width:${width}px;height:${Math.round(width * 9 / 16)}px"><div class="bar"><i></i><i></i><i></i></div><div class="lines">${lines}</div><img class="fx" src="../../.orca/shots/${fx}.png"></div>${caption ? `<div class="cap" style="position:absolute;left:${left}px;width:${width}px;top:${top + Math.round(width * 9 / 16) + 4}px">${caption}</div>` : ''}`
+  if (view === 'overlay') {
+    document.body.innerHTML = `<h2>Throw it across the whole Orca window</h2>
+    ${win('overlay-classic', 56, 150, 1100)}
+    <div class="crop" style="left:1196px;top:150px;width:350px;height:690px"><img src="../../.orca/shots/panel-stage.png" width="350"></div>
+    <div class="note">Live captures of the see-through overlay window, shown over a stand-in backdrop</div>`
+  } else {
+    document.body.innerHTML = `<h2>Any style, from the edges, or a calm glow</h2>
+    ${win('overlay-streamers', 56, 270, 728, 'Streamers')}
+    ${win('overlay-reduced', 816, 270, 728, 'Reduce Motion: glow around the edges')}
+    <div class="note">Live captures of the see-through overlay window, shown over a stand-in backdrop</div>`
+  }
 } else {
   const sets = {
     styles1: [['streamers','Streamers'],['stars','Stars'],['hearts','Hearts'],['fireworks','Fireworks']],

@@ -2,7 +2,7 @@
 
 ![Confetti panel in Orca with paper confetti and fireworks](images/cover.jpg)
 
-Confetti throws confetti in [Orca](https://orca.dev) when good things happen: an agent finishes its task, a worker reports done, a pull request is opened or merged, checks go green, a commit lands or a new worktree is created. You choose what to celebrate, the style and how big.
+Confetti throws confetti in [Orca](https://orca.dev) when good things happen: an agent finishes its task, a worker reports done, a pull request is opened or merged, checks go green, a commit lands or a new worktree is created. You choose what to celebrate, the style and how big. On macOS it can throw the confetti in from the edges of the whole Orca window, or the whole screen Orca is on.
 
 It is an independent community plugin. It is not made or endorsed by the Orca team.
 
@@ -16,7 +16,7 @@ Requires Orca **1.4.248 or later**.
 
 Orca shows what the plugin can do before you approve it. See [Permissions](#permissions).
 
-Then open **Confetti** (the star icon) in the right sidebar. Celebrations play in that panel, so keep it open to see them.
+Then open **Confetti** (the star icon) in the right sidebar to choose your settings. Celebrations play in that panel unless you set **Show on** to the Orca window or the whole screen.
 
 ## Settings
 
@@ -37,6 +37,8 @@ Then open **Confetti** (the star icon) in the right sidebar. Celebrations play i
 | Sparkle | Quiet glints that shimmer and fade |
 
 **Reduce Motion** follows your system setting by default, or you can turn it on or off. With it on, every style glows in place for a moment instead of flying.
+
+**Show on** picks where celebrations play: **This panel**, the **Orca window** or the **Whole screen** Orca is on. The last two are macOS only. See [Over the whole window](#over-the-whole-window-macos).
 
 **When to celebrate** lists every trigger with its own switch, a style (**Usual style** or a specific one), a size (Small, Medium or Big) and a ▶ button to preview it.
 
@@ -64,6 +66,20 @@ You can also celebrate any time: run **Confetti: Throw confetti** from the comma
 
 ![Status bar button, idle and flashing after a pull request merge](images/status-bar.png)
 
+## Over the whole window (macOS)
+
+![Paper confetti flying in from both edges of a window, next to the Confetti panel](images/overlay.jpg)
+
+Set **Show on** to **Orca window** or **Whole screen** and confetti flies in from the edges instead of playing in the panel. Every style works, and Reduce Motion turns it into a soft glow around the edges.
+
+![Streamers from the edges, and the Reduce Motion glow around the edges](images/more-overlay.jpg)
+
+How it works: Orca plugins can only draw inside their own panels, so for each celebration the worker starts macOS's built-in `osascript` with [`overlay/overlay.jxa.js`](overlay/overlay.jxa.js). That short script opens a borderless, see-through window over the Orca window (or its screen) that ignores the mouse and never takes focus, plays [`overlay/stage.html`](overlay/stage.html) (the same renderer as the panel), and closes itself when the last piece lands, after 12 seconds at most. Nothing is compiled or downloaded, and no extra macOS permission is needed.
+
+- **Orca window** follows the frontmost Orca window. If Orca is minimized or on another Space, the celebration plays in the panel instead.
+- **Whole screen** covers the screen the Orca window is on, or your main screen when Orca isn't visible.
+- It is off by default. On Windows and Linux the panel is always used.
+
 ## Styles
 
 ![Streamers, Stars, Hearts and Fireworks](images/styles.jpg)
@@ -81,22 +97,24 @@ Confetti runs a small worker so it can hear Orca events while the panel is close
 | `workspace:read` | To hear when a worktree is created (`workspace.created`). |
 | `storage:own` | To save your settings. |
 | Hook `agent.tool.after` | To see which commands agents ran and whether they worked. It only observes: it never changes or blocks a tool call. |
+| Starts `/usr/bin/osascript` (macOS) | Only when **Show on** is set to the Orca window or the whole screen, to draw the overlay. See [Over the whole window](#over-the-whole-window-macos). |
 
 Confetti makes no network requests, collects nothing and sends nothing anywhere. The panel runs in Orca's sandboxed frame with `connect-src 'none'`. Your settings stay in the plugin's own storage on your machine.
 
 ## Limits
 
-- Confetti plays inside the Confetti panel in the right sidebar. Orca plugins can't draw over the whole Orca window, so if the panel is hidden you'll see the status bar flash instead.
+- Orca's plugin API can't draw outside a plugin's panel. The window and screen overlays work around that with a separate macOS window, so they exist only on macOS. Elsewhere confetti plays in the Confetti panel, and if the panel is hidden you'll see the status bar flash instead.
+- The overlay takes a moment to start, under half a second on a recent Mac.
 - Command-based triggers need an agent running in an Orca terminal on this machine. Orca doesn't hook agents on SSH or WSL hosts yet.
 - Orca doesn't expose bot or task events to plugins yet, so there is no "bot item done" trigger.
 
 ## Development
 
-No dependencies and no install step. Source lives in `src/` and `worker/`. Orca's frames only accept inline scripts, so the panel is built into one self-contained file:
+No dependencies and no install step. Source lives in `src/`, `worker/` and `overlay/overlay.jxa.js`. Orca's frames only accept inline scripts, so the panel and the overlay stage are each built into one self-contained file:
 
 ```sh
-node scripts/build.mjs          # writes panel/index.html
-node --test tests/*.test.mjs    # triggers, settings, worker, renderer, panel build
+node scripts/build.mjs          # writes panel/index.html and overlay/stage.html
+node --test tests/*.test.mjs    # triggers, settings, worker, renderer, overlay, builds
 orca plugin validate .
 orca plugin dev watch .         # load this folder into Orca and stream its logs
 ```
@@ -105,6 +123,13 @@ Fire a celebration at the running panel without waiting for a real event:
 
 ```sh
 orca plugin dev request . confetti.fire --data '{"trigger":"pr-merged","style":"fireworks","size":"big"}'
+orca plugin dev request . confetti.fire --data '{"stage":"screen","style":"streamers"}'
+```
+
+Or run the overlay by itself:
+
+```sh
+osascript -l JavaScript overlay/overlay.jxa.js "$PWD/overlay/stage.html" '{"target":"screen","celebration":{"style":"stars","size":"big","amount":"party"}}'
 ```
 
 The icon, cover and screenshots are drawn by `scripts/art/*.html` with the plugin's own renderer. All artwork is original.

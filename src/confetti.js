@@ -36,6 +36,11 @@
     sparkle: 0.55
   }
   const ROCKETS = { small: 1, medium: 3, big: 6 }
+  const EDGE_SOURCES = {
+    small: ['left', 'right'],
+    medium: ['left', 'right', 'corner-left', 'corner-right'],
+    big: ['left', 'right', 'corner-left', 'corner-right', 'top']
+  }
 
   function starPath(ctx, radius, points, innerRatio) {
     ctx.beginPath()
@@ -92,6 +97,7 @@
     let dpr = 1
     let frame = null
     let lastTime = null
+    let edges = false
 
     const between = (min, max) => min + random() * (max - min)
     const choose = (list) => list[Math.floor(random() * list.length) % list.length]
@@ -108,7 +114,16 @@
       return Math.max(700, height * 1.4)
     }
 
+    function edgePoint(source) {
+      const y = between(height * 0.4, height * 0.95)
+      if (source === 'left') return { x: -6, y, angle: [-58, -18] }
+      if (source === 'right') return { x: width + 6, y, angle: [-162, -122] }
+      if (source === 'corner-left') return { x: width * 0.02, y: height + 8, angle: [-74, -48] }
+      return { x: width * 0.98, y: height + 8, angle: [-132, -106] }
+    }
+
     function sourcePoint(source) {
+      if (edges) return edgePoint(source)
       if (source === 'left') return { x: width * 0.04, y: height + 8, angle: [-78, -48] }
       if (source === 'right') return { x: width * 0.96, y: height + 8, angle: [-132, -102] }
       return { x: width * 0.5, y: height + 8, angle: [-118, -62] }
@@ -117,7 +132,9 @@
     function launchVelocity(source, reach) {
       const point = sourcePoint(source)
       const angle = (between(point.angle[0], point.angle[1]) * Math.PI) / 180
-      const speed = height * between(reach[0], reach[1])
+      const span = edges ? Math.min(height * 1.15, Math.max(height * 0.7, width * 0.42)) : height
+      const stretch = edges && reach[1] > 1 ? [1.2, 3.6] : reach
+      const speed = span * between(stretch[0], stretch[1])
       return { x: point.x, y: point.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed }
     }
 
@@ -152,11 +169,12 @@
 
     function spawnFlying(style, size, amount, scale) {
       const spec = SIZES[size]
-      const count = Math.round(spec.count * amount.count * (STYLE_COUNT[style] || 1))
+      const sources = edges ? EDGE_SOURCES[size] : spec.sources
+      const count = Math.round(spec.count * amount.count * (STYLE_COUNT[style] || 1) * areaFactor())
       const palette = PALETTES[style]
       const out = []
       for (let i = 0; i < count; i++) {
-        const source = spec.sources[i % spec.sources.length]
+        const source = sources[i % sources.length]
         const delay = source === 'top' ? between(0, 0.9) : between(0, 0.12)
         const start =
           source === 'top'
@@ -240,10 +258,11 @@
             }))
           )
         } else if (style === 'sparkle') {
+          const spot = edges ? borderPoint(0.14) : { x: between(width * 0.06, width * 0.94), y: between(height * 0.08, height * 0.92) }
           out.push(
             base('glint', style, {
-              x: between(width * 0.06, width * 0.94),
-              y: between(height * 0.08, height * 0.92),
+              x: spot.x,
+              y: spot.y,
               vx: between(-6, 6),
               vy: between(-18, -4),
               gravity: 0,
@@ -261,8 +280,22 @@
       return out
     }
 
+    function areaFactor() {
+      if (!edges) return 1
+      return Math.min(3.2, Math.max(1, (width * height) / (520 * 820)))
+    }
+
+    function borderPoint(band) {
+      const depth = Math.min(width, height) * band * Math.sqrt(random())
+      const side = Math.floor(random() * 4)
+      if (side === 0) return { x: depth, y: between(0, height) }
+      if (side === 1) return { x: width - depth, y: between(0, height) }
+      if (side === 2) return { x: between(0, width), y: depth }
+      return { x: between(0, width), y: height - depth }
+    }
+
     function spawnFireworks(size, amount, scale) {
-      const rockets = Math.max(1, Math.round(ROCKETS[size] * amount.count))
+      const rockets = Math.max(1, Math.round(ROCKETS[size] * amount.count * Math.min(2, areaFactor())))
       const g = gravity()
       const out = []
       for (let i = 0; i < rockets; i++) {
@@ -323,6 +356,7 @@
             ? [{ x: width * 0.3, y: height * 0.55 }, { x: width * 0.7, y: height * 0.55 }]
             : null
       const spread = Math.min(width, height) * (size === 'small' ? 0.22 : 0.26)
+      if (edges) return spawnEdgeGlow(style, size, count, palette, scale)
       const out = []
       const halo = centers || [{ x: width * 0.5, y: height * 0.5 }]
       for (const center of halo) {
@@ -360,6 +394,53 @@
       return out
     }
 
+    function spawnEdgeGlow(style, size, count, palette, scale) {
+      const reach = Math.min(width, height)
+      const corners = [
+        { x: 0, y: 0 },
+        { x: width, y: 0 },
+        { x: 0, y: height },
+        { x: width, y: height }
+      ]
+      const middles = [
+        { x: width / 2, y: 0 },
+        { x: width / 2, y: height },
+        { x: 0, y: height / 2 },
+        { x: width, y: height / 2 }
+      ]
+      const halos = size === 'small' ? corners.slice(2) : size === 'medium' ? corners : corners.concat(middles)
+      const out = halos.map((center, i) =>
+        base('halo', style, {
+          x: center.x,
+          y: center.y,
+          vr: 0,
+          size: reach * (size === 'big' ? 0.42 : 0.36),
+          color: palette[i % palette.length],
+          life: 1.8
+        })
+      )
+      const total = Math.round(count * areaFactor())
+      for (let i = 0; i < total; i++) {
+        const spot = borderPoint(0.1)
+        out.push(
+          base('still', style, {
+            x: spot.x,
+            y: spot.y,
+            vr: 0,
+            rot: between(-0.6, 0.6),
+            shape: choose(['ribbon', 'square', 'dot']),
+            glyph: choose(EMOJI),
+            size: (style === 'hearts' || style === 'emoji' ? between(14, 22) : between(6, 12)) * scale,
+            color: choose(palette),
+            glow: 12,
+            life: between(1.4, 1.9),
+            age: -between(0, 0.3)
+          })
+        )
+      }
+      return out
+    }
+
     function fire(request) {
       const req = request || {}
       const amount = AMOUNTS[req.amount] || AMOUNTS.lively
@@ -367,7 +448,8 @@
       const size = SIZES[req.size] ? req.size : 'medium'
       if (req.amount === 'off') return 0
       if (!width) resize()
-      const scale = amount.scale
+      edges = req.origin === 'edges'
+      const scale = amount.scale * (edges ? 1.5 : 1)
       let born
       if (req.reducedMotion) born = spawnGlow(style, size, amount, scale)
       else if (style === 'fireworks') born = spawnFireworks(size, amount, scale)

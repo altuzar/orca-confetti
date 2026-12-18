@@ -13,6 +13,7 @@
   let prefs = model.defaultPrefs()
   let saveTimer = null
   let toastTimer = null
+  let overlaySupported = false
 
   function createStore() {
     const fallbackKey = 'orca-confetti:' + model.PREFS_KEY
@@ -62,6 +63,24 @@
     if (!celebration) return 0
     stage.resize()
     return stage.fire(Object.assign({}, celebration, { reducedMotion: reducedMotion(celebration.reduceMotion) }))
+  }
+
+  function usesOverlay() {
+    return Boolean(host) && overlaySupported && prefs.stage !== 'panel'
+  }
+
+  function celebrate(celebration) {
+    if (!celebration) return
+    if (!usesOverlay()) return play(celebration)
+    host.plugin
+      .request('confetti.fire', {
+        trigger: celebration.trigger,
+        style: celebration.style,
+        size: celebration.size,
+        reduceMotion: celebration.reduceMotion,
+        stage: prefs.stage
+      })
+      .catch(() => play(celebration))
   }
 
   function showToast(text) {
@@ -150,7 +169,7 @@
     const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
     if (!(event.key in keys)) return
     event.preventDefault()
-    const items = Array.from(container.children)
+    const items = Array.from(container.children).filter((item) => !item.disabled)
     const index = items.indexOf(event.currentTarget)
     const next = items[(index + keys[event.key] + items.length) % items.length]
     next.focus()
@@ -186,6 +205,40 @@
         : ''
     $('motion-hint').textContent =
       'With Reduce Motion on, every style glows in place for a moment instead of flying.' + systemNote
+  }
+
+  const STAGE_HINTS = {
+    panel: 'Confetti plays inside this panel.',
+    window: 'Confetti flies in from the edges of the Orca window, in a see-through window that clicks pass through.',
+    screen: 'Confetti flies in from the edges of the screen Orca is on, in a see-through window that clicks pass through.'
+  }
+
+  function renderStage() {
+    const container = $('stage-picker')
+    if (!container.childElementCount) {
+      for (const stageOption of model.STAGES) {
+        container.append(
+          el('button', {
+            type: 'button',
+            role: 'radio',
+            'data-stage': stageOption.id,
+            text: stageOption.label,
+            onclick: () => update((p) => (p.stage = stageOption.id)),
+            onkeydown: (event) => moveRadio(event, container)
+          })
+        )
+      }
+    }
+    for (const button of container.children) {
+      const selected = button.dataset.stage === prefs.stage
+      const unavailable = !overlaySupported && button.dataset.stage !== 'panel'
+      button.setAttribute('aria-checked', String(selected))
+      button.disabled = unavailable
+      button.tabIndex = selected ? 0 : -1
+    }
+    $('stage-hint').textContent = overlaySupported
+      ? STAGE_HINTS[prefs.stage]
+      : 'Confetti plays inside this panel. Throwing it over the Orca window or the whole screen needs the Orca desktop app on macOS.'
   }
 
   function select(className, label, options, value, onChange) {
@@ -235,7 +288,7 @@
               'aria-label': 'Preview ' + trigger.label,
               title: 'Preview',
               html: PLAY_ICON,
-              onclick: () => play(previewFor(trigger.id))
+              onclick: () => celebrate(previewFor(trigger.id))
             })
           ])
         ])
@@ -247,6 +300,7 @@
     renderAmount()
     renderStyles()
     renderMotion()
+    renderStage()
     renderTriggers()
     $('status-bar').checked = prefs.statusBar
   }
@@ -260,7 +314,7 @@
     const amount = model.AMOUNTS[Number(event.target.value)]
     if (amount) update((p) => (p.amount = amount.id))
   })
-  $('preview').addEventListener('click', () => play(previewFor(model.MANUAL_TRIGGER.id)))
+  $('preview').addEventListener('click', () => celebrate(previewFor(model.MANUAL_TRIGGER.id)))
   $('status-bar').addEventListener('change', (event) => update((p) => (p.statusBar = event.target.checked)))
   if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
     reducedMotionQuery.addEventListener('change', renderMotion)
@@ -272,9 +326,16 @@
     host.on('theme', ({ colorScheme }) => applyTheme(colorScheme))
     host.plugin.on('confetti.fire', (celebration) => {
       if (!celebration || typeof celebration !== 'object') return
-      play(celebration)
-      if (celebration.trigger !== model.MANUAL_TRIGGER.id) showToast('🎉 ' + celebration.label)
+      if (!celebration.stage || celebration.stage === 'panel') play(celebration)
+      if (celebration.trigger !== model.MANUAL_TRIGGER.id && !celebration.fallback) showToast('🎉 ' + celebration.label)
     })
+    host.plugin
+      .request('confetti.info')
+      .then((info) => {
+        overlaySupported = Boolean(info && info.overlaySupported)
+        renderStage()
+      })
+      .catch(() => {})
     store.onChange(async () => {
       if (saveTimer) return
       prefs = model.normalizePrefs(await store.load())

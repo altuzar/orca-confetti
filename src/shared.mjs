@@ -43,6 +43,12 @@ export const REDUCE_MOTION_MODES = [
   { id: 'off', label: 'Off' }
 ]
 
+export const STAGES = [
+  { id: 'panel', label: 'This panel' },
+  { id: 'window', label: 'Orca window' },
+  { id: 'screen', label: 'Whole screen' }
+]
+
 const has = (list, id) => list.some((item) => item.id === id)
 const pick = (value, list, fallback) => (has(list, value) ? value : fallback)
 const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -52,6 +58,7 @@ export function defaultPrefs() {
     amount: 'lively',
     style: 'classic',
     reduceMotion: 'system',
+    stage: 'panel',
     statusBar: true,
     triggers: Object.fromEntries(
       TRIGGERS.map((trigger) => [
@@ -70,6 +77,7 @@ export function normalizePrefs(raw) {
     amount: pick(raw.amount, AMOUNTS, defaults.amount),
     style: pick(raw.style, STYLES, defaults.style),
     reduceMotion: pick(raw.reduceMotion, REDUCE_MOTION_MODES, defaults.reduceMotion),
+    stage: pick(raw.stage, STAGES, defaults.stage),
     statusBar: typeof raw.statusBar === 'boolean' ? raw.statusBar : defaults.statusBar,
     triggers: Object.fromEntries(
       TRIGGERS.map((trigger) => {

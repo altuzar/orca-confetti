@@ -44,3 +44,10 @@ test('resolveCelebration applies the usual style, overrides and the amount', () 
   assert.equal(resolveCelebration(prefs, 'nonsense'), null)
   assert.equal(resolveCelebration({ ...prefs, amount: 'off' }, 'manual', { force: true }), null)
 })
+
+test('Show on defaults to the panel and accepts the window or the screen', () => {
+  assert.equal(normalizePrefs(null).stage, 'panel')
+  assert.equal(normalizePrefs({ stage: 'window' }).stage, 'window')
+  assert.equal(normalizePrefs({ stage: 'screen' }).stage, 'screen')
+  assert.equal(normalizePrefs({ stage: 'desktop' }).stage, 'panel')
+})

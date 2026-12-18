@@ -148,6 +148,7 @@ input[type=range]::-webkit-slider-thumb {
   font-size: 12px;
 }
 .segmented button[aria-checked=true] { background: var(--control-hover); color: var(--fg); }
+.segmented button:disabled { opacity: 0.45; cursor: default; }
 
 .triggers { list-style: none; margin: 0; padding: 0; }
 .triggers li { padding: 3px 0 9px; }
