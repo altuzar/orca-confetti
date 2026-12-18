@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style></head>
+<body><canvas id="c" width="256" height="256"></canvas>
+<script src="../../src/confetti.js"></script>
+<script>
+const c = document.getElementById('c')
+const ctx = c.getContext('2d')
+const S = 256
+const r = 56
+ctx.beginPath()
+ctx.moveTo(r, 0); ctx.arcTo(S, 0, S, S, r); ctx.arcTo(S, S, 0, S, r); ctx.arcTo(0, S, 0, 0, r); ctx.arcTo(0, 0, S, 0, r)
+const bg = ctx.createLinearGradient(0, 0, S, S)
+bg.addColorStop(0, '#1f3b47'); bg.addColorStop(1, '#11191f')
+ctx.fillStyle = bg; ctx.fill()
+ctx.save(); ctx.clip()
+const glow = ctx.createRadialGradient(150, 108, 6, 150, 108, 150)
+glow.addColorStop(0, 'rgba(95,183,199,0.42)'); glow.addColorStop(1, 'rgba(95,183,199,0)')
+ctx.fillStyle = glow; ctx.fillRect(0, 0, S, S)
+const P = window.OrcaConfetti.PALETTES.classic
+function piece(x, y, rot, draw, color) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = color; ctx.strokeStyle = color; draw(); ctx.restore() }
+const rect = (w, h) => () => { const rr = Math.min(w, h) / 2.2; ctx.beginPath(); ctx.roundRect(-w/2, -h/2, w, h, rr); ctx.fill() }
+const dot = (rad) => () => { ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI*2); ctx.fill() }
+const star = (rad) => () => { ctx.beginPath(); for (let i=0;i<10;i++){const rr=i%2?rad*0.46:rad;const a=i*Math.PI/5-Math.PI/2; i?ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr)} ctx.closePath(); ctx.fill() }
+const wave = (len, amp, lw) => () => { ctx.lineWidth = lw; ctx.lineCap='round'; ctx.beginPath(); for(let i=0;i<=20;i++){const t=i/20; const x=(t-0.5)*len; const y=Math.sin(t*Math.PI*2.4)*amp; i?ctx.lineTo(x,y):ctx.moveTo(x,y)} ctx.stroke() }
+// cone
+ctx.save(); ctx.translate(70, 190); ctx.rotate(-0.78)
+const cone = ctx.createLinearGradient(-30, 0, 30, 0); cone.addColorStop(0, '#ffb454'); cone.addColorStop(1, '#ff7a59')
+ctx.fillStyle = cone
+ctx.beginPath(); ctx.moveTo(0, 62); ctx.lineTo(-30, -38); ctx.quadraticCurveTo(0, -50, 30, -38); ctx.closePath(); ctx.fill()
+ctx.fillStyle = 'rgba(255,255,255,0.28)'
+ctx.beginPath(); ctx.moveTo(-12, 22); ctx.lineTo(-22, -10); ctx.lineTo(-9, -12); ctx.lineTo(1, 22); ctx.closePath(); ctx.fill()
+ctx.fillStyle = '#ffe1a8'; ctx.beginPath(); ctx.ellipse(0, -40, 30, 9, 0, 0, Math.PI*2); ctx.fill()
+ctx.restore()
+// burst
+piece(150, 62, -0.5, rect(36, 13), P[3])
+piece(198, 104, 0.6, rect(32, 12), P[1])
+piece(118, 112, 1.1, rect(28, 11), P[4])
+piece(196, 52, 0, star(17), '#ffd166')
+piece(160, 150, 0, dot(9), P[0])
+piece(214, 158, 0, dot(7), P[2])
+piece(104, 54, 0, dot(6.5), P[6])
+piece(166, 106, -0.9, wave(46, 6, 6.5), P[6])
+piece(226, 74, 0.2, rect(13, 13), P[2])
+ctx.restore()
+document.title = 'ready'
+</script></body></html>

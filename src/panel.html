@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>Confetti</title>
+<style>/* PANEL_STYLES */</style>
+</head>
+<body>
+<main id="app">
+  <section aria-labelledby="amount-heading">
+    <h2 id="amount-heading">Amount</h2>
+    <div class="amount-row">
+      <span class="amount-value" id="amount-value">Lively</span>
+      <div class="slider-wrap">
+        <input id="amount" type="range" min="0" max="3" step="1" value="2" aria-labelledby="amount-heading" aria-valuetext="Lively">
+        <div class="ticks" aria-hidden="true" id="amount-ticks"></div>
+      </div>
+      <button type="button" class="pill" id="preview">Preview</button>
+    </div>
+    <p class="hint">Scales how many pieces fly, how big they are and how long they last.</p>
+  </section>
+
+  <section aria-labelledby="style-heading">
+    <h2 id="style-heading">Style</h2>
+    <div class="styles" id="styles" role="radiogroup" aria-labelledby="style-heading"></div>
+    <p class="hint strong" id="style-description"></p>
+    <div class="motion-row">
+      <span class="motion-label" id="motion-label">Reduce Motion</span>
+      <div class="segmented" id="motion" role="radiogroup" aria-labelledby="motion-label"></div>
+    </div>
+    <p class="hint" id="motion-hint">With Reduce Motion on, every style glows in place for a moment instead of flying.</p>
+  </section>
+
+  <section aria-labelledby="when-heading">
+    <h2 id="when-heading">When to celebrate</h2>
+    <ul class="triggers" id="triggers"></ul>
+  </section>
+
+  <section aria-labelledby="more-heading">
+    <h2 id="more-heading">More</h2>
+    <label class="check">
+      <input type="checkbox" id="status-bar">
+      <span class="box" aria-hidden="true"></span>
+      <span>Show the confetti button in the status bar</span>
+    </label>
+    <p class="hint">Run <b>Confetti: Throw confetti</b> from the command palette, or press the status bar button, to celebrate any time. Celebrations play in this panel, so keep it open in the right sidebar to see them.</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas class="stage" id="stage" aria-hidden="true"></canvas>
+<script>/* SHARED_MODEL */</script>
+<script>/* CONFETTI_ENGINE */</script>
+<script>/* PANEL_CONTROLLER */</script>
+</body>
+</html>

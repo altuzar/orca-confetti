@@ -1,0 +1,82 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "confetti",
+  "name": "Confetti",
+  "version": "0.1.0",
+  "description": "Throws confetti when good things happen in Orca: an agent finishes, a worker reports done, a PR is opened or merged, checks pass, a commit lands or a worktree is created.",
+  "license": "MIT",
+  "repository": "https://github.com/altuzar/orca-confetti",
+  "homepage": "https://github.com/altuzar/orca-confetti#readme",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "images/cover.jpg",
+    "alt": "The Confetti panel in Orca with paper confetti and fireworks bursting over its settings"
+  },
+  "screenshots": [
+    {
+      "path": "images/styles.jpg",
+      "alt": "Four Confetti panels showing streamers, stars, hearts and fireworks",
+      "caption": "Streamers, Stars, Hearts and Fireworks"
+    },
+    {
+      "path": "images/more-styles.jpg",
+      "alt": "Four Confetti panels showing emoji, sparkle, classic paper confetti and the Reduce Motion glow",
+      "caption": "Emoji, Sparkle, Classic and the Reduce Motion glow"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "worker/main.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "confetti",
+        "title": "Confetti",
+        "icon": "star",
+        "entry": "panel/index.html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "confetti.throw",
+        "title": "Confetti: Throw confetti"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "confetti",
+        "icon": "star",
+        "tooltip": "Throw confetti",
+        "command": "confetti.throw"
+      }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      },
+      {
+        "on": "workspace.created"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "agent.tool.after"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "storage:own"
+    }
+  ]
+}

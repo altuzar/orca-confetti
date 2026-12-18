@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>Confetti</title>
+<style>:root {
+  --bg: var(--orca-background, #242a2e);
+  --fg: var(--orca-foreground, #e7ecee);
+  --muted: var(--orca-muted-foreground, #9aa5ab);
+  --control: color-mix(in srgb, var(--fg) 9%, var(--bg));
+  --control-hover: color-mix(in srgb, var(--fg) 15%, var(--bg));
+  --line: var(--orca-border, color-mix(in srgb, var(--fg) 14%, transparent));
+  --accent: #5fb7c7;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--bg));
+  --radius: 9px;
+  color-scheme: dark;
+}
+html.light {
+  --bg: var(--orca-background, #fbfbfa);
+  --fg: var(--orca-foreground, #1f2428);
+  --muted: var(--orca-muted-foreground, #63707a);
+  --accent: #1d7586;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.45 var(--orca-font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+main { padding: 6px 14px 28px; }
+section { padding: 10px 0 6px; }
+h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--accent);
+  letter-spacing: 0.01em;
+}
+.hint { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.hint.strong { color: var(--fg); opacity: 0.86; }
+.hint b { color: var(--fg); font-weight: 600; }
+button, select, input { font: inherit; color: inherit; }
+button:focus-visible, select:focus-visible, input:focus-visible + .box,
+.tile:focus-visible, .segmented button:focus-visible, input[type=range]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pill {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pill:hover { background: var(--control-hover); }
+.pill:active { transform: translateY(1px); }
+
+.amount-row {
+  display: grid;
+  grid-template-columns: 52px minmax(90px, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+}
+.amount-value { padding-top: 5px; font-weight: 500; }
+.slider-wrap { padding-top: 7px; }
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 8px;
+  background: var(--control-hover);
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 20px;
+  margin-top: -6px;
+  border-radius: 8px;
+  border: 1.5px solid var(--fg);
+  background: var(--bg);
+}
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px -6px 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ticks span { width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.ticks span:first-child { justify-content: flex-start; padding-left: 0; width: auto; }
+.ticks span:last-child { justify-content: flex-end; width: auto; }
+.ticks span.on { color: var(--fg); }
+
+.styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 6px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px 7px;
+  border: 1.5px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+.tile:hover { background: var(--control); color: var(--fg); }
+.tile[aria-checked=true] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.tile canvas { width: 34px; height: 34px; }
+
+.motion-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--control);
+}
+.segmented button {
+  border: 0;
+  border-radius: 7px;
+  padding: 3px 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+.segmented button[aria-checked=true] { background: var(--control-hover); color: var(--fg); }
+
+.triggers { list-style: none; margin: 0; padding: 0; }
+.triggers li { padding: 3px 0 9px; }
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.check .box {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  background: var(--control-hover);
+  display: grid;
+  place-items: center;
+}
+.check input:checked + .box::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border-left: 1.8px solid var(--fg);
+  border-bottom: 1.8px solid var(--fg);
+  transform: translateY(-1px) rotate(-45deg);
+}
+.trigger-controls {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 0 25px;
+  align-items: center;
+}
+.trigger-controls.off { opacity: 0.45; }
+.select {
+  position: relative;
+  display: inline-flex;
+}
+.select select {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  padding: 5px 28px 5px 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+.select select:hover { background: var(--control-hover); }
+.select::after {
+  content: "";
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  margin-top: -2px;
+  border: 4.5px solid transparent;
+  border-top: 5.5px solid var(--fg);
+  pointer-events: none;
+}
+.select.style select { width: 124px; }
+.play {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  width: 34px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.play:hover { background: var(--control-hover); }
+.play svg { width: 10px; height: 10px; fill: var(--fg); }
+
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 10;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 10px;
+  z-index: 11;
+  transform: translate(-50%, -8px);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) {
+  .toast { transition: none; }
+}
+</style>
+</head>
+<body>
+<main id="app">
+  <section aria-labelledby="amount-heading">
+    <h2 id="amount-heading">Amount</h2>
+    <div class="amount-row">
+      <span class="amount-value" id="amount-value">Lively</span>
+      <div class="slider-wrap">
+        <input id="amount" type="range" min="0" max="3" step="1" value="2" aria-labelledby="amount-heading" aria-valuetext="Lively">
+        <div class="ticks" aria-hidden="true" id="amount-ticks"></div>
+      </div>
+      <button type="button" class="pill" id="preview">Preview</button>
+    </div>
+    <p class="hint">Scales how many pieces fly, how big they are and how long they last.</p>
+  </section>
+
+  <section aria-labelledby="style-heading">
+    <h2 id="style-heading">Style</h2>
+    <div class="styles" id="styles" role="radiogroup" aria-labelledby="style-heading"></div>
+    <p class="hint strong" id="style-description"></p>
+    <div class="motion-row">
+      <span class="motion-label" id="motion-label">Reduce Motion</span>
+      <div class="segmented" id="motion" role="radiogroup" aria-labelledby="motion-label"></div>
+    </div>
+    <p class="hint" id="motion-hint">With Reduce Motion on, every style glows in place for a moment instead of flying.</p>
+  </section>
+
+  <section aria-labelledby="when-heading">
+    <h2 id="when-heading">When to celebrate</h2>
+    <ul class="triggers" id="triggers"></ul>
+  </section>
+
+  <section aria-labelledby="more-heading">
+    <h2 id="more-heading">More</h2>
+    <label class="check">
+      <input type="checkbox" id="status-bar">
+      <span class="box" aria-hidden="true"></span>
+      <span>Show the confetti button in the status bar</span>
+    </label>
+    <p class="hint">Run <b>Confetti: Throw confetti</b> from the command palette, or press the status bar button, to celebrate any time. Celebrations play in this panel, so keep it open in the right sidebar to see them.</p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas class="stage" id="stage" aria-hidden="true"></canvas>
+<script>window.OrcaConfettiModel = (() => {
+const PREFS_KEY = 'prefs'
+
+const AMOUNTS = [
+  { id: 'off', label: 'Off', count: 0, scale: 0, life: 0 },
+  { id: 'subtle', label: 'Subtle', count: 0.45, scale: 0.85, life: 0.75 },
+  { id: 'lively', label: 'Lively', count: 1, scale: 1, life: 1 },
+  { id: 'party', label: 'Party', count: 1.9, scale: 1.2, life: 1.35 }
+]
+
+const STYLES = [
+  { id: 'classic', label: 'Classic', description: 'Ribbons, squares and dots of paper' },
+  { id: 'streamers', label: 'Streamers', description: 'Long curly ribbons that drift down slowly' },
+  { id: 'stars', label: 'Stars', description: 'Twinkling stars in gold and teal' },
+  { id: 'hearts', label: 'Hearts', description: 'Hearts that float up and sway like balloons' },
+  { id: 'emoji', label: 'Emoji', description: 'A handful of party emoji tossed in the air' },
+  { id: 'fireworks', label: 'Fireworks', description: 'Rockets that climb and burst into sparks' },
+  { id: 'sparkle', label: 'Sparkle', description: 'Quiet glints that shimmer and fade' }
+]
+
+const SIZES = [
+  { id: 'small', label: 'Small' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'big', label: 'Big' }
+]
+
+const TRIGGERS = [
+  { id: 'agent-done', label: 'An agent finishes a task', size: 'medium', enabled: true },
+  { id: 'worker-done', label: 'A worker reports done', size: 'small', enabled: true },
+  { id: 'pr-merged', label: 'A pull request is merged', size: 'big', enabled: true },
+  { id: 'pr-opened', label: 'A pull request is opened', size: 'medium', enabled: true },
+  { id: 'checks-pass', label: 'Checks pass', size: 'medium', enabled: true },
+  { id: 'tests-pass', label: 'Tests pass', size: 'small', enabled: false },
+  { id: 'commit', label: 'A commit is made', size: 'small', enabled: true },
+  { id: 'push', label: 'A branch is pushed', size: 'small', enabled: false },
+  { id: 'worktree-created', label: 'A worktree is created', size: 'small', enabled: true }
+]
+
+const MANUAL_TRIGGER = { id: 'manual', label: 'Confetti!', size: 'medium' }
+
+const REDUCE_MOTION_MODES = [
+  { id: 'system', label: 'Follow system' },
+  { id: 'on', label: 'On' },
+  { id: 'off', label: 'Off' }
+]
+
+const has = (list, id) => list.some((item) => item.id === id)
+const pick = (value, list, fallback) => (has(list, value) ? value : fallback)
+const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function defaultPrefs() {
+  return {
+    amount: 'lively',
+    style: 'classic',
+    reduceMotion: 'system',
+    statusBar: true,
+    triggers: Object.fromEntries(
+      TRIGGERS.map((trigger) => [
+        trigger.id,
+        { enabled: trigger.enabled, style: 'usual', size: trigger.size }
+      ])
+    )
+  }
+}
+
+function normalizePrefs(raw) {
+  const defaults = defaultPrefs()
+  if (!isRecord(raw)) return defaults
+  const triggers = isRecord(raw.triggers) ? raw.triggers : {}
+  return {
+    amount: pick(raw.amount, AMOUNTS, defaults.amount),
+    style: pick(raw.style, STYLES, defaults.style),
+    reduceMotion: pick(raw.reduceMotion, REDUCE_MOTION_MODES, defaults.reduceMotion),
+    statusBar: typeof raw.statusBar === 'boolean' ? raw.statusBar : defaults.statusBar,
+    triggers: Object.fromEntries(
+      TRIGGERS.map((trigger) => {
+        const base = defaults.triggers[trigger.id]
+        const saved = isRecord(triggers[trigger.id]) ? triggers[trigger.id] : {}
+        return [
+          trigger.id,
+          {
+            enabled: typeof saved.enabled === 'boolean' ? saved.enabled : base.enabled,
+            style: saved.style === 'usual' ? 'usual' : pick(saved.style, STYLES, base.style),
+            size: pick(saved.size, SIZES, base.size)
+          }
+        ]
+      })
+    )
+  }
+}
+
+function triggerLabel(triggerId) {
+  if (triggerId === MANUAL_TRIGGER.id) return MANUAL_TRIGGER.label
+  return TRIGGERS.find((trigger) => trigger.id === triggerId)?.label ?? triggerId
+}
+
+function resolveCelebration(prefs, triggerId, overrides = {}) {
+  const normalized = normalizePrefs(prefs)
+  if (normalized.amount === 'off') return null
+  const isManual = triggerId === MANUAL_TRIGGER.id
+  const trigger = isManual ? null : normalized.triggers[triggerId]
+  if (!isManual && !trigger) return null
+  if (trigger && !trigger.enabled && !overrides.force) return null
+  const style = pick(
+    overrides.style,
+    STYLES,
+    trigger && trigger.style !== 'usual' ? trigger.style : normalized.style
+  )
+  const size = pick(overrides.size, SIZES, trigger ? trigger.size : MANUAL_TRIGGER.size)
+  return {
+    trigger: triggerId,
+    label: triggerLabel(triggerId),
+    style,
+    size,
+    amount: normalized.amount,
+    reduceMotion: pick(overrides.reduceMotion, REDUCE_MOTION_MODES, normalized.reduceMotion)
+  }
+}
+
+return { PREFS_KEY, AMOUNTS, STYLES, SIZES, TRIGGERS, MANUAL_TRIGGER, REDUCE_MOTION_MODES, defaultPrefs, normalizePrefs, triggerLabel, resolveCelebration }
+})()</script>
+<script>;(function (root) {
+  'use strict'
+
+  const TAU = Math.PI * 2
+  const MAX_PARTICLES = 1400
+
+  const PALETTES = {
+    classic: ['#ff6b6b', '#ffd166', '#06d6a0', '#4cc9f0', '#7b61ff', '#ff9f1c', '#f15bb5'],
+    streamers: ['#ff9f1c', '#4cc9f0', '#f15bb5', '#06d6a0', '#ffd166', '#7b61ff'],
+    stars: ['#ffd166', '#ffe29a', '#2ec4b6', '#7ee8d8', '#fff8e1'],
+    hearts: ['#ff4d6d', '#ff758f', '#ff8fab', '#e63970', '#ffb3c1'],
+    emoji: ['#ffd166'],
+    fireworks: ['#ff6b6b', '#ffd166', '#4cc9f0', '#06d6a0', '#f15bb5', '#b388ff'],
+    sparkle: ['#ffffff', '#fff3b0', '#9be7ff', '#c3f0ca', '#ffd6a5']
+  }
+  const EMOJI = ['🎉', '🥳', '✨', '🎊', '🚀', '⭐', '🙌', '💫']
+  const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'
+
+  const AMOUNTS = {
+    subtle: { count: 0.45, scale: 0.85, life: 0.75 },
+    lively: { count: 1, scale: 1, life: 1 },
+    party: { count: 1.9, scale: 1.2, life: 1.35 }
+  }
+  const SIZES = {
+    small: { count: 40, sources: ['center'] },
+    medium: { count: 90, sources: ['left', 'right'] },
+    big: { count: 170, sources: ['left', 'right', 'top'] }
+  }
+  const STYLE_COUNT = {
+    classic: 1,
+    streamers: 0.45,
+    stars: 0.6,
+    hearts: 0.3,
+    emoji: 0.32,
+    fireworks: 1,
+    sparkle: 0.55
+  }
+  const ROCKETS = { small: 1, medium: 3, big: 6 }
+
+  function starPath(ctx, radius, points, innerRatio) {
+    ctx.beginPath()
+    for (let i = 0; i < points * 2; i++) {
+      const r = i % 2 === 0 ? radius : radius * innerRatio
+      const a = (i * Math.PI) / points - Math.PI / 2
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r)
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+    }
+    ctx.closePath()
+  }
+
+  function heartPath(ctx, size) {
+    const s = size / 2
+    ctx.beginPath()
+    ctx.moveTo(0, s * 0.9)
+    ctx.bezierCurveTo(-s * 1.4, -s * 0.1, -s * 0.75, -s * 1.15, 0, -s * 0.45)
+    ctx.bezierCurveTo(s * 0.75, -s * 1.15, s * 1.4, -s * 0.1, 0, s * 0.9)
+    ctx.closePath()
+  }
+
+  function glintPath(ctx, radius) {
+    const k = radius * 0.18
+    ctx.beginPath()
+    ctx.moveTo(0, -radius)
+    ctx.quadraticCurveTo(k, -k, radius, 0)
+    ctx.quadraticCurveTo(k, k, 0, radius)
+    ctx.quadraticCurveTo(-k, k, -radius, 0)
+    ctx.quadraticCurveTo(-k, -k, 0, -radius)
+    ctx.closePath()
+  }
+
+  function ribbonPath(ctx, length, amplitude, phase) {
+    const segments = 10
+    ctx.beginPath()
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments
+      const x = Math.sin(phase + t * TAU * 1.25) * amplitude
+      const y = (t - 0.5) * length
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+  }
+
+  function createConfetti(canvas, options) {
+    const opts = options || {}
+    const random = opts.random || Math.random
+    const requestFrame = opts.requestFrame || ((cb) => root.requestAnimationFrame(cb))
+    const cancelFrame = opts.cancelFrame || ((id) => root.cancelAnimationFrame(id))
+    const ctx = canvas.getContext('2d')
+    let particles = []
+    let width = 0
+    let height = 0
+    let dpr = 1
+    let frame = null
+    let lastTime = null
+
+    const between = (min, max) => min + random() * (max - min)
+    const choose = (list) => list[Math.floor(random() * list.length) % list.length]
+
+    function resize() {
+      dpr = Math.max(1, Math.min(3, root.devicePixelRatio || 1))
+      width = Math.max(1, canvas.clientWidth || canvas.width || 300)
+      height = Math.max(1, canvas.clientHeight || canvas.height || 150)
+      canvas.width = Math.round(width * dpr)
+      canvas.height = Math.round(height * dpr)
+    }
+
+    function gravity() {
+      return Math.max(700, height * 1.4)
+    }
+
+    function sourcePoint(source) {
+      if (source === 'left') return { x: width * 0.04, y: height + 8, angle: [-78, -48] }
+      if (source === 'right') return { x: width * 0.96, y: height + 8, angle: [-132, -102] }
+      return { x: width * 0.5, y: height + 8, angle: [-118, -62] }
+    }
+
+    function launchVelocity(source, reach) {
+      const point = sourcePoint(source)
+      const angle = (between(point.angle[0], point.angle[1]) * Math.PI) / 180
+      const speed = height * between(reach[0], reach[1])
+      return { x: point.x, y: point.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed }
+    }
+
+    function base(kind, style, extra) {
+      return Object.assign(
+        {
+          kind,
+          style,
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          gravity: 1,
+          drag: 0,
+          rot: between(0, TAU),
+          vr: between(-6, 6),
+          flip: between(0, TAU),
+          flipSpeed: between(5, 11),
+          wobble: between(0, TAU),
+          wobbleSpeed: between(3, 7),
+          wobbleAmp: 0,
+          size: 8,
+          color: '#fff',
+          age: 0,
+          life: 3,
+          fadeIn: 0,
+          glow: 0
+        },
+        extra
+      )
+    }
+
+    function spawnFlying(style, size, amount, scale) {
+      const spec = SIZES[size]
+      const count = Math.round(spec.count * amount.count * (STYLE_COUNT[style] || 1))
+      const palette = PALETTES[style]
+      const out = []
+      for (let i = 0; i < count; i++) {
+        const source = spec.sources[i % spec.sources.length]
+        const delay = source === 'top' ? between(0, 0.9) : between(0, 0.12)
+        const start =
+          source === 'top'
+            ? { x: between(0, width), y: between(-60, -10), vx: between(-30, 30), vy: between(20, 90) }
+            : launchVelocity(source, style === 'hearts' ? [0.25, 0.55] : [1.55, 2.5])
+        const color = choose(palette)
+        const lifeScale = amount.life
+        if (style === 'classic') {
+          out.push(
+            base('paper', style, Object.assign({}, start, {
+              shape: choose(['ribbon', 'ribbon', 'square', 'dot']),
+              size: between(6, 11) * scale,
+              color,
+              gravity: 0.42,
+              drag: 2.6,
+              wobbleAmp: between(18, 40),
+              life: between(2.8, 4.2) * lifeScale,
+              age: -delay
+            }))
+          )
+        } else if (style === 'streamers') {
+          out.push(
+            base('streamer', style, Object.assign({}, start, {
+              size: between(26, 44) * scale,
+              color,
+              gravity: 0.3,
+              drag: 3.1,
+              vr: between(-1.2, 1.2),
+              wobbleAmp: between(14, 28),
+              life: between(3.6, 5.2) * lifeScale,
+              age: -delay
+            }))
+          )
+        } else if (style === 'stars') {
+          out.push(
+            base('star', style, Object.assign({}, start, {
+              size: between(7, 14) * scale,
+              color,
+              gravity: 0.5,
+              drag: 2.4,
+              vr: between(-3, 3),
+              wobbleAmp: between(8, 18),
+              glow: 8,
+              life: between(2.6, 3.8) * lifeScale,
+              age: -delay
+            }))
+          )
+        } else if (style === 'hearts') {
+          const x = between(width * 0.08, width * 0.92)
+          out.push(
+            base('heart', style, {
+              x,
+              y: height + between(10, 50),
+              vx: between(-12, 12),
+              vy: -height * between(0.16, 0.3),
+              gravity: -0.012,
+              drag: 0.05,
+              rot: between(-0.35, 0.35),
+              vr: 0,
+              size: between(16, 28) * scale,
+              color,
+              wobbleAmp: between(18, 34),
+              wobbleSpeed: between(1.2, 2.2),
+              fadeIn: 0.25,
+              life: between(3.4, 5) * lifeScale,
+              age: -between(0, size === 'small' ? 0.4 : 1.1)
+            })
+          )
+        } else if (style === 'emoji') {
+          out.push(
+            base('emoji', style, Object.assign({}, start, {
+              glyph: choose(EMOJI),
+              size: between(18, 28) * scale,
+              gravity: 0.62,
+              drag: 1.9,
+              vr: between(-2.5, 2.5),
+              rot: between(-0.5, 0.5),
+              wobbleAmp: between(4, 10),
+              life: between(2.6, 3.6) * lifeScale,
+              age: -delay
+            }))
+          )
+        } else if (style === 'sparkle') {
+          out.push(
+            base('glint', style, {
+              x: between(width * 0.06, width * 0.94),
+              y: between(height * 0.08, height * 0.92),
+              vx: between(-6, 6),
+              vy: between(-18, -4),
+              gravity: 0,
+              rot: between(-0.3, 0.3),
+              vr: between(-0.6, 0.6),
+              size: between(6, 15) * scale,
+              color,
+              glow: 10,
+              life: between(0.7, 1.3) * lifeScale,
+              age: -between(0, 1.4 * Math.max(0.6, lifeScale))
+            })
+          )
+        }
+      }
+      return out
+    }
+
+    function spawnFireworks(size, amount, scale) {
+      const rockets = Math.max(1, Math.round(ROCKETS[size] * amount.count))
+      const g = gravity()
+      const out = []
+      for (let i = 0; i < rockets; i++) {
+        const peak = between(height * 0.12, height * 0.45)
+        const vy = -Math.sqrt(2 * g * (height - peak))
+        out.push(
+          base('rocket', 'fireworks', {
+            x: between(width * 0.18, width * 0.82),
+            y: height + 4,
+            vx: between(-25, 25),
+            vy,
+            vr: 0,
+            size: 2.4 * scale,
+            color: choose(PALETTES.fireworks),
+            burst: Math.round(between(56, 84) * Math.sqrt(amount.count) * scale),
+            life: 6,
+            age: -i * between(0.22, 0.42),
+            trail: []
+          })
+        )
+      }
+      return out
+    }
+
+    function burst(rocket) {
+      const out = []
+      const reach = Math.min(width, height) * between(0.5, 0.75)
+      for (let i = 0; i < rocket.burst; i++) {
+        const angle = (i / rocket.burst) * TAU + between(-0.08, 0.08)
+        const speed = reach * between(0.55, 1)
+        out.push(
+          base('spark', 'fireworks', {
+            x: rocket.x,
+            y: rocket.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            gravity: 0.28,
+            drag: 1.9,
+            vr: 0,
+            size: between(1.6, 2.6) * (rocket.size / 2.4),
+            color: random() < 0.18 ? '#ffffff' : rocket.color,
+            life: between(1, 1.6),
+            trail: [rocket.x, rocket.y]
+          })
+        )
+      }
+      return out
+    }
+
+    function spawnGlow(style, size, amount, scale) {
+      const counts = { small: 12, medium: 22, big: 36 }
+      const count = Math.max(4, Math.round(counts[size] * Math.min(1.4, amount.count)))
+      const palette = style === 'emoji' ? PALETTES.classic : PALETTES[style]
+      const centers =
+        size === 'small'
+          ? [{ x: width * 0.5, y: height * 0.62 }]
+          : size === 'medium'
+            ? [{ x: width * 0.3, y: height * 0.55 }, { x: width * 0.7, y: height * 0.55 }]
+            : null
+      const spread = Math.min(width, height) * (size === 'small' ? 0.22 : 0.26)
+      const out = []
+      const halo = centers || [{ x: width * 0.5, y: height * 0.5 }]
+      for (const center of halo) {
+        out.push(
+          base('halo', style, {
+            x: center.x,
+            y: center.y,
+            vr: 0,
+            size: spread * (centers ? 1.6 : 3),
+            color: palette[0],
+            life: 1.6
+          })
+        )
+      }
+      for (let i = 0; i < count; i++) {
+        const center = centers ? centers[i % centers.length] : null
+        const angle = between(0, TAU)
+        const distance = Math.sqrt(random()) * spread
+        out.push(
+          base('still', style, {
+            x: center ? center.x + Math.cos(angle) * distance : between(width * 0.06, width * 0.94),
+            y: center ? center.y + Math.sin(angle) * distance : between(height * 0.08, height * 0.92),
+            vr: 0,
+            rot: between(-0.6, 0.6),
+            shape: choose(['ribbon', 'square', 'dot']),
+            glyph: choose(EMOJI),
+            size: (style === 'hearts' || style === 'emoji' ? between(14, 22) : between(6, 12)) * scale,
+            color: choose(palette),
+            glow: 12,
+            life: between(1.3, 1.8),
+            age: -between(0, 0.25)
+          })
+        )
+      }
+      return out
+    }
+
+    function fire(request) {
+      const req = request || {}
+      const amount = AMOUNTS[req.amount] || AMOUNTS.lively
+      const style = PALETTES[req.style] ? req.style : 'classic'
+      const size = SIZES[req.size] ? req.size : 'medium'
+      if (req.amount === 'off') return 0
+      if (!width) resize()
+      const scale = amount.scale
+      let born
+      if (req.reducedMotion) born = spawnGlow(style, size, amount, scale)
+      else if (style === 'fireworks') born = spawnFireworks(size, amount, scale)
+      else born = spawnFlying(style, size, amount, scale)
+      const room = Math.max(0, MAX_PARTICLES - particles.length)
+      if (born.length > room) born = born.slice(0, room)
+      particles = particles.concat(born)
+      start()
+      return born.length
+    }
+
+    function updateParticle(p, dt, g, spawned) {
+      p.age += dt
+      if (p.age < 0) return true
+      if (p.age >= p.life) return false
+      if (p.kind === 'still' || p.kind === 'halo') return true
+      p.vy += g * p.gravity * dt
+      if (p.drag) {
+        const decay = Math.exp(-p.drag * dt)
+        p.vx *= decay
+        p.vy *= decay
+      }
+      p.x += p.vx * dt
+      p.y += p.vy * dt
+      if (p.wobbleAmp) p.x += Math.cos(p.age * p.wobbleSpeed + p.wobble) * p.wobbleAmp * dt
+      p.rot += p.vr * dt
+      p.flip += p.flipSpeed * dt
+      if (p.kind === 'spark') {
+        p.trail.push(p.x, p.y)
+        if (p.trail.length > 14) p.trail.splice(0, 2)
+      }
+      if (p.kind === 'rocket') {
+        p.trail.push(p.x, p.y)
+        if (p.trail.length > 16) p.trail.splice(0, 2)
+        if (p.vy >= -30) {
+          spawned.push.apply(spawned, burst(p))
+          return false
+        }
+      }
+      if (p.y > height + 80 && p.vy > 0) return false
+      if (p.kind === 'heart' && p.y < -60) return false
+      return true
+    }
+
+    function alphaOf(p) {
+      if (p.kind === 'still' || p.kind === 'halo' || p.kind === 'glint') {
+        return Math.sin(Math.PI * Math.min(1, Math.max(0, p.age / p.life)))
+      }
+      const remaining = p.life - p.age
+      let alpha = remaining < 0.7 ? Math.max(0, remaining / 0.7) : 1
+      if (p.fadeIn && p.age < p.fadeIn) alpha *= p.age / p.fadeIn
+      return alpha
+    }
+
+    function drawShape(p) {
+      if (p.style === 'classic' || (p.kind === 'still' && p.style === 'streamers')) {
+        if (p.shape === 'dot') {
+          ctx.beginPath()
+          ctx.arc(0, 0, p.size * 0.42, 0, TAU)
+          ctx.fill()
+        } else if (p.shape === 'square') {
+          ctx.fillRect(-p.size * 0.4, -p.size * 0.4, p.size * 0.8, p.size * 0.8)
+        } else {
+          ctx.fillRect(-p.size * 0.6, -p.size * 0.22, p.size * 1.2, p.size * 0.44)
+        }
+      } else if (p.style === 'streamers') {
+        ctx.lineWidth = Math.max(2, p.size * 0.09)
+        ctx.lineCap = 'round'
+        ribbonPath(ctx, p.size, p.size * 0.16, p.flip * 0.6)
+        ctx.stroke()
+      } else if (p.style === 'stars') {
+        starPath(ctx, p.size * 0.6, 5, 0.46)
+        ctx.fill()
+      } else if (p.style === 'hearts') {
+        heartPath(ctx, p.size)
+        ctx.fill()
+      } else if (p.style === 'emoji') {
+        ctx.font = `${Math.round(p.size)}px ${EMOJI_FONT}`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(p.glyph, 0, 0)
+      } else if (p.style === 'sparkle') {
+        glintPath(ctx, p.size * 0.7)
+        ctx.fill()
+      } else {
+        ctx.beginPath()
+        ctx.arc(0, 0, Math.max(1.5, p.size * 0.3), 0, TAU)
+        ctx.fill()
+      }
+    }
+
+    function drawParticle(p) {
+      const alpha = alphaOf(p)
+      if (alpha <= 0.01) return
+      ctx.save()
+      ctx.globalAlpha = alpha
+      if (p.kind === 'halo') {
+        const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size)
+        gradient.addColorStop(0, p.color)
+        gradient.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.globalAlpha = alpha * 0.28
+        ctx.fillStyle = gradient
+        ctx.fillRect(p.x - p.size, p.y - p.size, p.size * 2, p.size * 2)
+        ctx.restore()
+        return
+      }
+      if (p.kind === 'spark') {
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.strokeStyle = p.color
+        ctx.lineWidth = p.size
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.beginPath()
+        ctx.moveTo(p.trail[0], p.trail[1])
+        for (let i = 2; i < p.trail.length; i += 2) ctx.lineTo(p.trail[i], p.trail[i + 1])
+        ctx.lineTo(p.x, p.y)
+        ctx.stroke()
+        ctx.restore()
+        return
+      }
+      if (p.kind === 'rocket') {
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.strokeStyle = p.color
+        ctx.lineWidth = p.size * 0.8
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        for (let i = 0; i < p.trail.length; i += 2) {
+          if (i === 0) ctx.moveTo(p.trail[i], p.trail[i + 1])
+          else ctx.lineTo(p.trail[i], p.trail[i + 1])
+        }
+        ctx.stroke()
+        ctx.fillStyle = '#fff'
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.size, 0, TAU)
+        ctx.fill()
+        ctx.restore()
+        return
+      }
+      ctx.translate(p.x, p.y)
+      ctx.rotate(p.rot)
+      if (p.kind === 'paper' && p.shape !== 'dot') ctx.scale(1, Math.cos(p.flip))
+      if (p.kind === 'star') {
+        const twinkle = 0.82 + 0.18 * Math.sin(p.flip)
+        ctx.scale(twinkle, twinkle)
+      }
+      if (p.kind === 'glint') {
+        const pulse = 0.4 + 0.6 * alpha
+        ctx.scale(pulse, pulse)
+      }
+      if (p.glow) {
+        ctx.shadowColor = p.color
+        ctx.shadowBlur = p.glow
+      }
+      ctx.fillStyle = p.color
+      ctx.strokeStyle = p.color
+      drawShape(p)
+      ctx.restore()
+    }
+
+    function step(dt) {
+      const g = gravity()
+      const spawned = []
+      particles = particles.filter((p) => updateParticle(p, dt, g, spawned))
+      if (spawned.length) particles = particles.concat(spawned.slice(0, Math.max(0, MAX_PARTICLES - particles.length)))
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, width, height)
+      for (const p of particles) if (p.age >= 0) drawParticle(p)
+      return particles.length
+    }
+
+    function tick(time) {
+      frame = null
+      const dt = lastTime == null ? 1 / 60 : Math.min(1 / 30, Math.max(0, (time - lastTime) / 1000))
+      lastTime = time
+      if (step(dt) > 0) frame = requestFrame(tick)
+      else lastTime = null
+    }
+
+    function start() {
+      if (frame == null) frame = requestFrame(tick)
+    }
+
+    function clear() {
+      particles = []
+      if (frame != null) cancelFrame(frame)
+      frame = null
+      lastTime = null
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+    }
+
+    resize()
+    return {
+      fire,
+      clear,
+      resize,
+      step,
+      get active() {
+        return particles.length
+      },
+      get running() {
+        return frame != null
+      },
+      get particles() {
+        return particles
+      }
+    }
+  }
+
+  function drawStyleIcon(ctx, style, size) {
+    const s = size
+    const c = PALETTES
+    ctx.save()
+    ctx.clearRect(0, 0, s, s)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    const at = (x, y, rot, draw) => {
+      ctx.save()
+      ctx.translate(x * s, y * s)
+      ctx.rotate(rot)
+      draw()
+      ctx.restore()
+    }
+    if (style === 'classic') {
+      ctx.fillStyle = c.classic[3]
+      at(0.3, 0.3, -0.6, () => ctx.fillRect(-0.13 * s, -0.045 * s, 0.26 * s, 0.09 * s))
+      ctx.fillStyle = c.classic[1]
+      at(0.68, 0.24, -0.35, () => ctx.fillRect(-0.12 * s, -0.045 * s, 0.24 * s, 0.09 * s))
+      ctx.fillStyle = c.classic[4]
+      at(0.46, 0.6, 0.95, () => ctx.fillRect(-0.12 * s, -0.045 * s, 0.24 * s, 0.09 * s))
+      ctx.fillStyle = c.classic[0]
+      at(0.74, 0.62, 0, () => {
+        ctx.beginPath()
+        ctx.arc(0, 0, 0.07 * s, 0, TAU)
+        ctx.fill()
+      })
+      ctx.fillStyle = c.classic[2]
+      at(0.22, 0.72, 0.4, () => ctx.fillRect(-0.05 * s, -0.05 * s, 0.1 * s, 0.1 * s))
+    } else if (style === 'streamers') {
+      ctx.lineWidth = 0.075 * s
+      const wave = (y, color) => {
+        ctx.strokeStyle = color
+        ctx.beginPath()
+        for (let i = 0; i <= 24; i++) {
+          const t = i / 24
+          const x = 0.14 + t * 0.72
+          const yy = y + Math.sin(t * TAU * 1.5) * 0.07
+          if (i === 0) ctx.moveTo(x * s, yy * s)
+          else ctx.lineTo(x * s, yy * s)
+        }
+        ctx.stroke()
+      }
+      wave(0.38, c.streamers[0])
+      wave(0.62, c.streamers[1])
+    } else if (style === 'stars') {
+      ctx.fillStyle = c.stars[0]
+      at(0.4, 0.58, -0.15, () => {
+        starPath(ctx, 0.25 * s, 5, 0.46)
+        ctx.fill()
+      })
+      ctx.fillStyle = c.stars[2]
+      at(0.76, 0.26, 0.3, () => {
+        starPath(ctx, 0.13 * s, 5, 0.46)
+        ctx.fill()
+      })
+    } else if (style === 'hearts') {
+      ctx.fillStyle = c.hearts[0]
+      at(0.42, 0.6, -0.12, () => {
+        heartPath(ctx, 0.5 * s)
+        ctx.fill()
+      })
+      ctx.fillStyle = c.hearts[4]
+      at(0.74, 0.3, 0.25, () => {
+        heartPath(ctx, 0.28 * s)
+        ctx.fill()
+      })
+    } else if (style === 'emoji') {
+      ctx.font = `${Math.round(s * 0.56)}px ${EMOJI_FONT}`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('🎉', s * 0.5, s * 0.54)
+    } else if (style === 'fireworks') {
+      ctx.lineWidth = 0.06 * s
+      const rays = 12
+      for (let i = 0; i < rays; i++) {
+        const a = (i / rays) * TAU
+        ctx.strokeStyle = c.fireworks[i % c.fireworks.length]
+        ctx.beginPath()
+        ctx.moveTo(s / 2 + Math.cos(a) * 0.15 * s, s / 2 + Math.sin(a) * 0.15 * s)
+        ctx.lineTo(s / 2 + Math.cos(a) * 0.36 * s, s / 2 + Math.sin(a) * 0.36 * s)
+        ctx.stroke()
+      }
+    } else if (style === 'sparkle') {
+      ctx.fillStyle = '#5ed3a8'
+      at(0.46, 0.56, 0, () => {
+        glintPath(ctx, 0.3 * s)
+        ctx.fill()
+      })
+      ctx.fillStyle = c.sparkle[2]
+      at(0.8, 0.22, 0, () => {
+        glintPath(ctx, 0.1 * s)
+        ctx.fill()
+      })
+      ctx.fillStyle = '#ffb454'
+      at(0.18, 0.8, 0, () => {
+        glintPath(ctx, 0.08 * s)
+        ctx.fill()
+      })
+    }
+    ctx.restore()
+  }
+
+  root.OrcaConfetti = { createConfetti, drawStyleIcon, PALETTES }
+})(typeof window !== 'undefined' ? window : globalThis)
+</script>
+<script>;(function () {
+  'use strict'
+
+  const model = window.OrcaConfettiModel
+  const engine = window.OrcaConfetti
+  const host = typeof window.orca === 'object' && window.orca ? window.orca : null
+  const $ = (id) => document.getElementById(id)
+  const PLAY_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z"/></svg>'
+
+  const store = createStore()
+  const stage = engine.createConfetti($('stage'))
+  const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+  let prefs = model.defaultPrefs()
+  let saveTimer = null
+  let toastTimer = null
+
+  function createStore() {
+    const fallbackKey = 'orca-confetti:' + model.PREFS_KEY
+    if (host && host.storage) {
+      return {
+        load: () => host.storage.get(model.PREFS_KEY),
+        save: (value) => host.storage.set(model.PREFS_KEY, value),
+        onChange: (listener) => host.storage.onDidChange(({ key }) => key === model.PREFS_KEY && listener())
+      }
+    }
+    return {
+      load: async () => {
+        try {
+          return JSON.parse(window.localStorage.getItem(fallbackKey) || 'null')
+        } catch {
+          return null
+        }
+      },
+      save: async (value) => {
+        try {
+          window.localStorage.setItem(fallbackKey, JSON.stringify(value))
+        } catch {}
+      },
+      onChange: () => ({ dispose() {} })
+    }
+  }
+
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag)
+    for (const [key, value] of Object.entries(attrs || {})) {
+      if (key === 'text') node.textContent = value
+      else if (key === 'html') node.innerHTML = value
+      else if (key.startsWith('on')) node.addEventListener(key.slice(2), value)
+      else if (value !== false && value != null) node.setAttribute(key, value === true ? '' : value)
+    }
+    for (const child of children || []) node.append(child)
+    return node
+  }
+
+  function reducedMotion(mode) {
+    if (mode === 'on') return true
+    if (mode === 'off') return false
+    return Boolean(reducedMotionQuery && reducedMotionQuery.matches)
+  }
+
+  function play(celebration) {
+    if (!celebration) return 0
+    stage.resize()
+    return stage.fire(Object.assign({}, celebration, { reducedMotion: reducedMotion(celebration.reduceMotion) }))
+  }
+
+  function showToast(text) {
+    const toast = $('toast')
+    toast.textContent = text
+    toast.classList.add('show')
+    if (toastTimer) clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3200)
+  }
+
+  function previewFor(triggerId, overrides) {
+    return model.resolveCelebration(prefs, triggerId, Object.assign({ force: true }, overrides))
+  }
+
+  function persist() {
+    if (saveTimer) clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => {
+      saveTimer = null
+      store.save(prefs).catch((error) => console.warn('Saving confetti settings failed', error))
+    }, 150)
+  }
+
+  function update(mutator) {
+    mutator(prefs)
+    prefs = model.normalizePrefs(prefs)
+    render()
+    persist()
+  }
+
+  function amountIndex() {
+    return model.AMOUNTS.findIndex((amount) => amount.id === prefs.amount)
+  }
+
+  function renderAmount() {
+    const index = amountIndex()
+    const amount = model.AMOUNTS[index]
+    $('amount').value = String(index)
+    $('amount').setAttribute('aria-valuetext', amount.label)
+    $('amount-value').textContent = amount.label
+    $('preview').disabled = amount.id === 'off'
+    const ticks = $('amount-ticks')
+    if (!ticks.childElementCount) {
+      for (const item of model.AMOUNTS) ticks.append(el('span', { text: item.label }))
+    }
+    Array.from(ticks.children).forEach((tick, i) => tick.classList.toggle('on', i === index))
+  }
+
+  function renderStyles() {
+    const container = $('styles')
+    if (!container.childElementCount) {
+      for (const style of model.STYLES) {
+        const canvas = el('canvas', { width: 68, height: 68, 'aria-hidden': 'true' })
+        const ctx = canvas.getContext('2d')
+        ctx.scale(2, 2)
+        engine.drawStyleIcon(ctx, style.id, 34)
+        container.append(
+          el(
+            'button',
+            {
+              type: 'button',
+              class: 'tile',
+              role: 'radio',
+              'data-style': style.id,
+              title: style.description,
+              onclick: () => {
+                update((p) => (p.style = style.id))
+                play(previewFor(model.MANUAL_TRIGGER.id, { size: 'small' }))
+              },
+              onkeydown: (event) => moveRadio(event, container)
+            },
+            [canvas, el('span', { text: style.label })]
+          )
+        )
+      }
+    }
+    for (const tile of container.children) {
+      const selected = tile.dataset.style === prefs.style
+      tile.setAttribute('aria-checked', String(selected))
+      tile.tabIndex = selected ? 0 : -1
+    }
+    const style = model.STYLES.find((item) => item.id === prefs.style)
+    $('style-description').textContent = style ? style.description : ''
+  }
+
+  function moveRadio(event, container) {
+    const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+    if (!(event.key in keys)) return
+    event.preventDefault()
+    const items = Array.from(container.children)
+    const index = items.indexOf(event.currentTarget)
+    const next = items[(index + keys[event.key] + items.length) % items.length]
+    next.focus()
+    next.click()
+  }
+
+  function renderMotion() {
+    const container = $('motion')
+    if (!container.childElementCount) {
+      for (const mode of model.REDUCE_MOTION_MODES) {
+        container.append(
+          el('button', {
+            type: 'button',
+            role: 'radio',
+            'data-mode': mode.id,
+            text: mode.label,
+            onclick: () => update((p) => (p.reduceMotion = mode.id)),
+            onkeydown: (event) => moveRadio(event, container)
+          })
+        )
+      }
+    }
+    for (const button of container.children) {
+      const selected = button.dataset.mode === prefs.reduceMotion
+      button.setAttribute('aria-checked', String(selected))
+      button.tabIndex = selected ? 0 : -1
+    }
+    const systemNote =
+      prefs.reduceMotion === 'system' && reducedMotionQuery
+        ? reducedMotionQuery.matches
+          ? ' Your system asks for reduced motion, so it is on.'
+          : ' Your system does not ask for reduced motion right now.'
+        : ''
+    $('motion-hint').textContent =
+      'With Reduce Motion on, every style glows in place for a moment instead of flying.' + systemNote
+  }
+
+  function select(className, label, options, value, onChange) {
+    const node = el('select', { 'aria-label': label, onchange: (event) => onChange(event.target.value) })
+    for (const option of options) {
+      node.append(el('option', { value: option.id, text: option.label, selected: option.id === value }))
+    }
+    return el('span', { class: 'select ' + className }, [node])
+  }
+
+  function renderTriggers() {
+    const list = $('triggers')
+    if (!list.childElementCount) buildTriggers(list)
+    for (const row of list.children) {
+      const settings = prefs.triggers[row.dataset.trigger]
+      row.querySelector('input[type=checkbox]').checked = settings.enabled
+      row.querySelector('.select.style select').value = settings.style
+      row.querySelector('.select.size select').value = settings.size
+      row.querySelector('.trigger-controls').classList.toggle('off', !settings.enabled)
+    }
+  }
+
+  function buildTriggers(list) {
+    const styleOptions = [{ id: 'usual', label: 'Usual style' }].concat(model.STYLES)
+    for (const trigger of model.TRIGGERS) {
+      const checkbox = el('input', {
+        type: 'checkbox',
+        onchange: (event) => update((p) => (p.triggers[trigger.id].enabled = event.target.checked))
+      })
+      list.append(
+        el('li', { 'data-trigger': trigger.id }, [
+          el('label', { class: 'check' }, [
+            checkbox,
+            el('span', { class: 'box', 'aria-hidden': 'true' }),
+            el('span', { text: trigger.label })
+          ]),
+          el('div', { class: 'trigger-controls' }, [
+            select('style', trigger.label + ' style', styleOptions, 'usual', (value) =>
+              update((p) => (p.triggers[trigger.id].style = value))
+            ),
+            select('size', trigger.label + ' size', model.SIZES, trigger.size, (value) =>
+              update((p) => (p.triggers[trigger.id].size = value))
+            ),
+            el('button', {
+              type: 'button',
+              class: 'play',
+              'aria-label': 'Preview ' + trigger.label,
+              title: 'Preview',
+              html: PLAY_ICON,
+              onclick: () => play(previewFor(trigger.id))
+            })
+          ])
+        ])
+      )
+    }
+  }
+
+  function render() {
+    renderAmount()
+    renderStyles()
+    renderMotion()
+    renderTriggers()
+    $('status-bar').checked = prefs.statusBar
+  }
+
+  function applyTheme(colorScheme) {
+    document.documentElement.classList.toggle('light', colorScheme === 'light')
+    document.documentElement.classList.toggle('dark', colorScheme !== 'light')
+  }
+
+  $('amount').addEventListener('input', (event) => {
+    const amount = model.AMOUNTS[Number(event.target.value)]
+    if (amount) update((p) => (p.amount = amount.id))
+  })
+  $('preview').addEventListener('click', () => play(previewFor(model.MANUAL_TRIGGER.id)))
+  $('status-bar').addEventListener('change', (event) => update((p) => (p.statusBar = event.target.checked)))
+  if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
+    reducedMotionQuery.addEventListener('change', renderMotion)
+  }
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => stage.resize()).observe(document.documentElement)
+  window.addEventListener('resize', () => stage.resize())
+
+  if (host) {
+    host.on('theme', ({ colorScheme }) => applyTheme(colorScheme))
+    host.plugin.on('confetti.fire', (celebration) => {
+      if (!celebration || typeof celebration !== 'object') return
+      play(celebration)
+      if (celebration.trigger !== model.MANUAL_TRIGGER.id) showToast('🎉 ' + celebration.label)
+    })
+    store.onChange(async () => {
+      if (saveTimer) return
+      prefs = model.normalizePrefs(await store.load())
+      render()
+    })
+  } else if (window.matchMedia) {
+    applyTheme(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+  }
+
+  render()
+  store
+    .load()
+    .then((saved) => {
+      prefs = model.normalizePrefs(saved)
+      render()
+    })
+    .catch((error) => console.warn('Loading confetti settings failed', error))
+
+  window.OrcaConfettiPanel = { play, previewFor, get prefs() { return prefs } }
+})()
+</script>
+</body>
+</html>

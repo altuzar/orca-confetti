@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;width:1600px;height:1000px;overflow:hidden;font-family:-apple-system,"SF Pro Display","Segoe UI",system-ui,sans-serif;color:#e9eef0}
+  body{background:radial-gradient(1200px 700px at 78% 30%,#244a57 0%,#16232a 55%,#0f161b 100%)}
+  .row{position:absolute;display:flex;gap:28px;align-items:flex-start}
+  .shot{border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.07);background:#22282c}
+  .shot img{display:block}
+  .cap{margin-top:12px;text-align:center;font-size:20px;color:#b9c6cc;font-weight:500}
+  h1{font-size:96px;margin:0;letter-spacing:-.02em;font-weight:750}
+  p.tag{font-size:31px;line-height:1.35;color:#c4d1d6;margin:22px 0 0;max-width:620px}
+  .brand{position:absolute;left:96px;top:150px}
+  .brand img{width:128px;height:128px;border-radius:28px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+  ul{margin:34px 0 0;padding:0;list-style:none;font-size:24px;color:#dce6ea;line-height:1.7}
+  ul li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:14px;transform:rotate(20deg);background:var(--c)}
+  h2{position:absolute;left:0;right:0;top:46px;text-align:center;font-size:44px;margin:0;font-weight:700;letter-spacing:-.01em}
+</style></head>
+<body>
+<script>
+const q = new URLSearchParams(location.search)
+const view = q.get('view')
+const shot = (name, w, caption) => `<div><div class="shot"><img src="../../.orca/shots/${name}.png" width="${w}"></div>${caption ? `<div class="cap">${caption}</div>` : ''}</div>`
+if (view === 'cover') {
+  document.body.innerHTML = `
+  <div class="brand"><img src="../../assets/icon.png"><h1 style="margin-top:34px">Confetti</h1>
+  <p class="tag">Celebrate the wins in Orca. Confetti flies when an agent finishes, a PR merges or checks go green.</p>
+  <ul><li style="--c:#4cc9f0">Seven styles, from paper to fireworks</li><li style="--c:#ffd166">Pick what to celebrate, and how big</li><li style="--c:#06d6a0">Glows in place with Reduce Motion</li></ul></div>
+  <div class="row" style="left:860px;top:70px;transform:rotate(-2deg)">${shot('hero', 330)}</div>
+  <div class="row" style="left:1215px;top:120px;transform:rotate(2.5deg)">${shot('fireworks', 330)}</div>`
+} else {
+  const sets = {
+    styles1: [['streamers','Streamers'],['stars','Stars'],['hearts','Hearts'],['fireworks','Fireworks']],
+    styles2: [['emoji','Emoji'],['sparkle','Sparkle'],['classic','Classic'],['reduced','Reduce Motion: glow in place']]
+  }
+  const title = view === 'styles1' ? 'Pick a style for every kind of win' : 'More styles, plus a calm glow for Reduce Motion'
+  document.body.innerHTML = `<h2>${title}</h2><div class="row" style="left:58px;top:130px">${sets[view].map(([n,c]) => shot(n, 352, c)).join('')}</div>`
+}
+document.title = 'ready'
+</script>
+</body></html>

@@ -1,0 +1,19 @@
+{
+  "agent": "claude",
+  "workspaceId": "abc10e62-c1c0-4b63-8dc2-35433eb3324d::/repo",
+  "terminalId": "term_3adc8f29-e77a-49d0-aa92-cfecb4c9f023",
+  "tool": "Bash",
+  "input": {
+    "command": "cd /tmp/e2e-repo && git -c user.name='Confetti Test' -c user.email=test@example.invalid commit -m 'e2e confetti test'",
+    "description": "Commit staged changes in e2e test repo"
+  },
+  "callId": "toolu_0187iDQrVPu1xQoxhz1wLgxR",
+  "output": {
+    "stdout": "[master (root-commit) 3e521df] e2e confetti test\n 1 file changed, 1 insertion(+)\n create mode 100644 a.txt",
+    "stderr": "",
+    "interrupted": false,
+    "isImage": false,
+    "noOutputExpected": false,
+    "gitOperation": { "commit": { "sha": "3e521df", "kind": "committed", "branch": "master" } }
+  }
+}
